@@ -91,5 +91,52 @@ PropertyColor[] colors = new PropertyColor[] {PropertyColor.BROWN, PropertyColor
 
 CardActionRent rent = new CardActionRent(2, colors);
 ```
+## Creating a Custom Action Card
+Creating your own action cards can add a lot of flavor to Monopoly Deal that you've been looking for. In order to create your own action card, you must create a class that extends `CardAction`. In this example, I'll be creating a card which rents all other players in the game for 5M when played.
+```java
+package com.example.examplemod;
 
+import oldmana.md.server.Player;
+import oldmana.md.server.card.CardAction;
+import oldmana.md.server.state.ActionStateRent;
+
+public class CardActionProDebtCollector extends CardAction
+{
+	public CardActionProDebtCollector()
+	{
+		super(4, "Pro Debt Collector"); // Card Value, Card Name
+		setDisplayName("PRO DEBT", "COLLECTOR"); // The lines of the card name in-game
+		setFontSize(6); // The font size of the name in-game
+		setDisplayOffsetY(1); // Vertical offset of the name in-game
+		setRevocable(false); // If a card is revocable, the player may undo the card. This generally should not be the case with action cards.
+		setClearsRevocableCards(true); // If a card clears revocable cards, it disallows any previous cards played during the turn to be undone.
+		// Generally, this should be true when the action card could provoke a Just Say No card.
+		
+		setDescription("Charge 5M against all players.");
+		// Sets the tooltip description of the card. Useful to let a player know what your card does.
+	}
+	
+	@Override
+	public void playCard(Player player)
+	{
+		ActionStateRent rent = new ActionStateRent(player, getServer().getPlayersExcluding(player), 5);
+		// First argument indicates the renter
+		// Second argument is a List of players being rented. We're getting all players excluding the renter here.
+		// Third argument is the amount each player is being charged
+		
+		getServer().getGameState().setActionState(rent); // Set the current action state to the rent state
+	}
+}
+```
+In order to spawn this card with a command, we must register it.
+```java
+// Inside our MDMod Class
+@Override
+public void onLoad()
+{
+	getServer().getCardRegistry().registerActionCard(CardActionProDebtCollector.class, "Pro Debt Collector", "PDC");
+	// Second argument is the name of the card
+	// Third argument onward are the (optional) aliases of the card
+}
+```
 **Construction Ongoing...**
