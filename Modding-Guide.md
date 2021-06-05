@@ -139,4 +139,6 @@ public void onLoad()
 	// Third argument onward are the (optional) aliases of the card
 }
 ```
+You're now able to spawn in your action card via the `createcard action` command. If you type `createcard action prodebtcollector`, the card will be created and you can use `transfercard [Card ID] [Collection ID]` to move the card wherever you please. And of course, you can put your card in your custom decks.
+
 **Construction Ongoing...**
