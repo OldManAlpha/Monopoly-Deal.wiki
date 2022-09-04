@@ -1,3 +1,5 @@
+### **This guide is outdated and no longer applies as of 0.6.4.**
+
 If you would like to, you can write mods for the Monopoly Deal server. At this time, the code for the server is largely undocumented, so it could be difficult to write mods. Additionally, the internal code is very much subject to changes without warning, potentially breaking your mods. With that said, this guide might shed some light on how to get started with modding. **It is assumed in this guide that you have experience with Java and with setting up your workspace.**
 
 # Creating a Basic Mod
