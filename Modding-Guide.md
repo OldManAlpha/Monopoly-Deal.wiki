@@ -1,4 +1,4 @@
-### **This guide is outdated and no longer applies as of 0.6.4.**
+### **This guide is incomplete.**
 
 If you would like to, you can write mods for the Monopoly Deal server. At this time, the code for the server is largely undocumented, so it could be difficult to write mods. Additionally, the internal code is very much subject to changes without warning, potentially breaking your mods. With that said, this guide might shed some light on how to get started with modding. **It is assumed in this guide that you have experience with Java and with setting up your workspace.**
 
@@ -27,95 +27,85 @@ public class ExampleMod extends MDMod
 ```
 When you compile, insert the jar into the `mods` folder, you will see that your mod loads and the statement is printed in the console.
 
-## Creating a Custom Deck
-Alright, well you probably want to actually do something with your mod. Perhaps you'd like a custom deck with some extra Just Say No cards. In order to do this, you'll need to create a class that extends `VanillaDeck`.
+## Listening to Events
+
+You may listen to a variety of game events, found in [this package](https://github.com/OldManAlpha/Monopoly-Deal/tree/main/server/src/main/java/oldmana/md/server/event). In order to create a listener for events, you must have a class implement `MDEventListener`. Then you can add methods to that class that take the event you want to listen to as the parameter and also tag the method with the `EventHandler` annotation.
 
 ```java
-package com.example.examplemod;
-
-import oldmana.md.server.card.action.CardActionJustSayNo;
-import oldmana.md.server.card.collection.deck.VanillaDeck;
-
-public class CustomDeck extends VanillaDeck
-{
-	@Override
-	public void createDeck()
-	{
-		super.createDeck(); // Adds all of the cards from the vanilla deck
-		for (int i = 0 ; i < 3 ; i++) // Add 3 extra Just Say No cards into the deck, for a total of 6
-		{
-			addCard(new CardActionJustSayNo());
-		}
-	}
-}
-```
-
-Now in order for the server to recognize this deck, you will need to register a new instance of it when your mod loads.
-
-```java
-package com.example.examplemod;
-
-import oldmana.md.server.MDMod;
-
-public class ExampleMod extends MDMod
+public class ExampleMod extends MDMod implements MDEventListener
 {
 	public ExampleMod()
 	{
 		super("Example Mod");
 	}
-
+	
 	@Override
 	public void onLoad()
 	{
-		getServer().getDeckStacks().put("custom", new CustomDeck()); // The key in the map is the name of the deck
+		getServer().getEventManager().registerEvents(this);
+	}
+	
+	@EventHandler
+	public void onTurnEnd(TurnEndEvent event)
+	{
+		event.getPlayer().chat("I am ending my turn.");
 	}
 }
 ```
-When you load into the game, you can use the command `setdeck custom` in order to actually swap out the vanilla deck and use your custom deck. A list of registered decks is visible by using the `listdecks` command. It should be noted that if you load in a deck after your mod loads when players have potentially joined the server, you must call `broadcastCardPackets()` in your `DeckStack` instance(which `VanillaDeck` extends).
 
-So all of that is cool, but what if you wanted to either remove or modify the cards that are already in the vanilla deck? Unfortunately, that will require you to build the deck from scratch or manually iterate and remove cards from the vanilla deck, which at best, isn't clean. Refer to the [`VanillaDeck`](https://github.com/OldManAlpha/Monopoly-Deal/blob/main/server/src/oldmana/md/server/card/collection/deck/VanillaDeck.java) class and copy what cards you do and don't want to include in your deck and/or modify. Instead of extending `VanillaDeck`, you'll want to extend its parent, `DeckStack`.
+When a player ends their turn, it will appear in chat that they are saying "I am ending my turn."
 
-## Creating Custom Property and Rent Cards
-One nice thing about having this card game be computerized is that you're not limited to typical restrictions of the card game. It's possible for you to create a wild card with the Brown/Dark Blue/Railroad/Utility colors that's worth 16M if you so pleased. Let's see how that would look in code.
+## Creating Cards
+
+In the game, each different type of card has a `CardType` associated with it that may be used to retrieve general information about the type and construct them. For the vanilla cards, they are all statically accessible in the `CardType` class. As an example, let's make it so when you draw from the deck, you are given a new It's My Birthday card into your hand if your bank is empty.
 
 ```java
-PropertyColor[] colors = new PropertyColor[] {PropertyColor.BROWN, PropertyColor.DARK_BLUE, PropertyColor.RAILROAD, PropertyColor.UTILITY};
-
-CardProperty customProp = new CardProperty(colors, 16, "Strange Wild Card", true);
-// The last argument indicates whether or not the card is a base. If a property is a base, 
-// it can be used as a foundation for a color set and can be stolen with Sly Deals and Forced 
-// Deals. If a card is NOT a base, it cannot be used as a foundation for a color set and
-// cannot be stolen with Sly Deals and Forced Deals.
+@EventHandler
+public void onDeckDraw(DeckDrawEvent event)
+{
+	Player player = event.getPlayer();
+	if (player.getBank().isEmpty())
+	{
+		CardActionItsMyBirthday birthday = CardType.ITS_MY_BIRTHDAY.createCard();
+		birthday.transfer(player.getHand());
+	}
+}
 ```
-It's a similar deal with rent cards. You may have any combination of colors on a rent card.
-```java
-PropertyColor[] colors = new PropertyColor[] {PropertyColor.BROWN, PropertyColor.MAGENTA, PropertyColor.RED, PropertyColor.GREEN, PropertyColor.RAILROAD};
 
-CardActionRent rent = new CardActionRent(2, colors);
-```
+
 ## Creating a Custom Action Card
 Creating your own action cards can add a lot of flavor to Monopoly Deal that you've been looking for. In order to create your own action card, you must create a class that extends `CardAction`. In this example, I'll be creating a card which rents all other players in the game for 5M when played.
+
 ```java
 package com.example.examplemod;
 
 import oldmana.md.server.Player;
 import oldmana.md.server.card.CardAction;
+import oldmana.md.server.card.CardTemplate;
+import oldmana.md.server.card.CardType;
 import oldmana.md.server.state.ActionStateRent;
 
 public class CardActionProDebtCollector extends CardAction
 {
-	public CardActionProDebtCollector()
+	// This method will be invoked internally. It can have any access modifier, but private is recommended.
+	private static CardType<CardActionProDebtCollector> createType()
 	{
-		super(4, "Pro Debt Collector"); // Card Value, Card Name
-		setDisplayName("PRO DEBT", "COLLECTOR"); // The lines of the card name in-game
-		setFontSize(6); // The font size of the name in-game
-		setDisplayOffsetY(1); // Vertical offset of the name in-game
-		setRevocable(false); // If a card is revocable, the player may undo the card. This generally should not be the case with action cards.
-		setClearsRevocableCards(true); // If a card clears revocable cards, it disallows any previous cards played during the turn to be undone.
-		// Generally, this should be true when the action card could provoke a Just Say No card.
-		
-		setDescription("Charge 5M against all players.");
-		// Sets the tooltip description of the card. Useful to let a player know what your card does.
+		CardType<CardActionProDebtCollector> type =
+				new CardType<CardActionProDebtCollector>(CardActionProDebtCollector.class, // 1st arg: This class type
+						"Pro Debt Collector", // 2nd arg: Name of the card
+						"PDC" // Varargs: Aliases of the card
+				);
+		CardTemplate template = type.getDefaultTemplate(); // Get the current default template. Before modifying values, this is a copy of the parent's template.
+		template.put("value", 4); // Value of card
+		template.put("name", "Pro Debt Collector"); // Name of card
+		template.putStrings("displayName", "PRO DEBT", "COLLECTOR"); // The lines of the card name in-game
+		template.put("fontSize", 6); // The font size of the name in-game
+		template.put("displayOffsetY", 1); // Vertical offset of the name in-game
+		template.putStrings("description", "Charge 5M against all players."); // The tooltip description of the card. Useful to let a player know what your card does.
+		template.put("revocable", false); // If a card is revocable, the player may undo the card. This generally should not be the case with action cards.
+		template.put("clearsRevocableCards", true); // If a card clears revocable cards, it disallows any previous cards played during the turn to be undone.
+		type.setDefaultTemplate(template); // Apply the default template
+		return type;
 	}
 	
 	@Override
@@ -130,17 +120,23 @@ public class CardActionProDebtCollector extends CardAction
 	}
 }
 ```
-In order to spawn this card with a command, we must register it.
+
+Then we must register the card type:
+
 ```java
-// Inside our MDMod Class
 @Override
 public void onLoad()
 {
-	getServer().getCardRegistry().registerActionCard(CardActionProDebtCollector.class, "Pro Debt Collector", "PDC");
-	// Second argument is the name of the card
-	// Third argument onward are the (optional) aliases of the card
+	// When registering by class type, the class MUST contain a static method named "createType" that returns
+	// a CardType.
+	CardRegistry.registerCardType(CardActionProDebtCollector.class);
 }
 ```
-You're now able to spawn in your action card via the `createcard action` command. If you type `createcard action prodebtcollector`, the card will be created and you can use `transfercard [Card ID] [Collection ID]` to move the card wherever you please. And of course, you can put your card in your custom decks.
 
-**Construction Ongoing...**
+We can later on get the `CardType` of our custom card like so:
+
+```java
+CardType<CardActionProDebtCollector> type = CardRegistry.getTypeByClass(CardActionProDebtCollector.class);
+
+CardActionProDebtCollector pdc = type.createCard(); // Create a brand new Pro Debt Collector
+```
