@@ -31,7 +31,7 @@ As you can see, there is very little information here describing the Debt Collec
   "description": "The only thing really crazy about this Debt Collector is that it's worth 10M.", // The description of the card that shows when hovered over in-game
   "displayName": ["CRAZY", "DEBT", "COLLECTOR"], // The lines of the name shown on the graphics of the card
   "fontSize": 6, // The font size of the display name
-  "displayOffsetY: -1, // The y offset of the display name
+  "displayOffsetY": -1, // The y offset of the display name
   "clearsRevocableCards": false, // Whether the card should remove the ability to undo any previously played cards when played, this is unchanged from typical Debt Collector behavior-- Debt Collectors clear revocable cards after a player is selected, which cannot be changed
   "revocable": true // Whether the card should be revocable, this is unchanged from typical Debt Collector behavior
 }
