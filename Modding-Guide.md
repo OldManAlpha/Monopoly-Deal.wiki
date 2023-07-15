@@ -222,5 +222,7 @@ CardType<CardActionDumpsterDive> type = CardType.getByClass(CardActionDumpsterDi
 CardActionDumpsterDive ddive = type.createCard(); // Create a brand new Dumpster Dive card
 ```
 
+To get a clearer idea of what you can make with custom action cards, you can [check out the code for the vanilla action cards](https://github.com/OldManAlpha/Monopoly-Deal/tree/main/server/src/main/java/oldmana/md/server/card/action).
+
 
 More content to be added soon..
